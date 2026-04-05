@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aura Salon — Beauty & Grooming Ecosystem</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* ============================================================
+   AURA SALON — GLOBAL VARIABLES & RESET
+   ============================================================ */
+:root {
+  --g-dark: #0a2218;
+  --g-mid: #163828;
+  --g-light: #1f5238;
+  --g-border: rgba(201,168,76,0.18);
+  --gold: #c9a84c;
+  --gold-lt: #e8cc7a;
+  --gold-dk: #9a7b2a;
+  --cream: #f5f0e6;
+  --white: #ffffff;
+  --muted: rgba(255,255,255,0.55);
+  --muted2: rgba(255,255,255,0.75);
+  --red: #c0392b;
+  --green-ok: #27ae60;
+  --shadow: 0 8px 40px rgba(0,0,0,0.5);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Montserrat',sans-serif;background:var(--g-dark);color:var(--white);overflow-x:hidden;min-height:100vh}
+a{text-decoration:none;color:inherit}
+button{font-family:'Montserrat',sans-serif;cursor:pointer;border:none;background:transparent}
+input,select,textarea{font-family:'Montserrat',sans-serif;outline:none}
+img{display:block}
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--g-dark)}
+::-webkit-scrollbar-thumb{background:var(--g-light);border-radius:3px}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+#header{
+  position:fixed;top:0;left:0;right:0;z-index:900;
+  background:rgba(10,34,24,0.97);
+  border-bottom:1px solid var(--g-border);
+  height:70px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 48px;
+  backdrop-filter:blur(10px);
+}
+.logo-wrap{display:flex;align-items:center;gap:14px;cursor:pointer}
+.logo-svg{width:42px;height:42px;flex-shrink:0}
+.vline{width:1px;height:34px;background:linear-gradient(to bottom,transparent,var(--gold),transparent);margin:0 4px}
+.logo-text .brand{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;letter-spacing:4px;line-height:1}
+.logo-text .sub{font-size:8px;letter-spacing:5px;color:var(--gold);text-transform:uppercase;margin-top:3px}
+.header-nav{display:flex;align-items:center;gap:32px}
+.header-nav a,.header-nav button{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);transition:color .2s}
+.header-nav a:hover,.header-nav button:hover{color:var(--gold)}
+.nav-book-btn{padding:9px 22px;border:1px solid var(--gold);color:var(--gold)!important;border-radius:2px;transition:all .2s!important}
+.nav-book-btn:hover{background:var(--gold)!important;color:var(--g-dark)!important}
+.admin-badge{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.3);padding:4px 12px;border-radius:2px}
+
+/* ============================================================
+   PAGES
+   ============================================================ */
+.page{display:none;min-height:100vh;padding-top:70px}
+.page.active{display:block}
+
+/* ============================================================
+   HERO BASE
+   ============================================================ */
+.hero{
+  position:relative;
+  min-height:calc(100vh - 70px);
+  display:flex;align-items:center;
+  overflow:hidden;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background-size:cover;background-position:center;
+  transition:opacity .5s;
+}
+.hero-overlay{position:absolute;inset:0;background:linear-gradient(135deg,rgba(10,34,24,.92) 0%,rgba(10,34,24,.55) 60%,rgba(10,34,24,.8) 100%)}
+.waves{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:.12}
+.sparkle{position:absolute;bottom:28px;right:32px;opacity:.35}
+
+/* ============================================================
+   TYPOGRAPHY HELPERS
+   ============================================================ */
+.serif-head{font-family:'Cormorant Garamond',serif;font-weight:300;line-height:1.08;letter-spacing:1px}
+.gold-label{font-size:9px;letter-spacing:4px;text-transform:uppercase;color:var(--gold)}
+.muted-label{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--muted)}
+.stars span{color:var(--gold);font-size:13px}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn-gold{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:14px 32px;background:var(--gold);
+  color:var(--g-dark);font-size:11px;font-weight:700;
+  letter-spacing:2.5px;text-transform:uppercase;
+  border-radius:2px;transition:all .25s;border:none;
+}
+.btn-gold:hover{background:var(--gold-lt);transform:translateY(-1px)}
+.btn-outline{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:12px 28px;background:transparent;
+  border:1px solid rgba(201,168,76,.5);color:var(--gold);
+  font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;
+  border-radius:2px;transition:all .25s;
+}
+.btn-outline:hover{background:rgba(201,168,76,.08);border-color:var(--gold)}
+.btn-sm{padding:8px 18px;font-size:10px;letter-spacing:1.5px}
+.btn-danger{background:rgba(192,57,43,.15);border:1px solid rgba(192,57,43,.4);color:#e57373;padding:8px 16px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;border-radius:2px;transition:all .2s}
+.btn-danger:hover{background:rgba(192,57,43,.3)}
+.btn-success{background:rgba(39,174,96,.15);border:1px solid rgba(39,174,96,.4);color:#6fcf97;padding:8px 16px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;border-radius:2px;transition:all .2s}
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+.glass-card{
+  background:rgba(22,56,40,.7);
+  border:1px solid var(--g-border);
+  border-radius:4px;backdrop-filter:blur(12px);
+}
+.flat-card{
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:4px;
+  transition:all .3s;
+}
+.flat-card:hover{background:rgba(201,168,76,.06);border-color:rgba(201,168,76,.3)}
+
+/* ============================================================
+   FILTER TABS
+   ============================================================ */
+.filter-tabs{display:flex;gap:10px;flex-wrap:wrap}
+.ftab{
+  padding:9px 20px;border:1px solid rgba(255,255,255,.25);
+  color:var(--muted2);font-size:10px;letter-spacing:2px;
+  text-transform:uppercase;border-radius:2px;transition:all .25s;background:transparent;
+}
+.ftab:hover{border-color:var(--gold);color:var(--gold)}
+.ftab.active{background:var(--gold);border-color:var(--gold);color:var(--g-dark);font-weight:700}
+
+/* ============================================================
+   DIVIDER
+   ============================================================ */
+.gold-divider{width:48px;height:1px;background:var(--gold);margin:12px 0 32px}
+
+/* ============================================================
+   HOME PAGE
+   ============================================================ */
+#anasayfa .hero-bg{
+  background-image:url('https://images.unsplash.com/photo-1560066984-138dadb4c035?w=1600&auto=format&fit=crop&q=80');
+}
+.home-content{
+  position:relative;z-index:2;
+  width:100%;max-width:1200px;margin:0 auto;
+  padding:80px 60px;text-align:center;
+}
+.home-tagline{font-size:11px;letter-spacing:6px;color:var(--gold);text-transform:uppercase;margin-bottom:24px}
+.home-headline{font-family:'Cormorant Garamond',serif;font-size:clamp(44px,5.5vw,76px);font-weight:300;line-height:1.06;margin-bottom:48px}
+.home-headline em{font-style:normal;color:var(--gold-lt)}
+.choose-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:760px;margin:0 auto 64px}
+.choose-card{
+  position:relative;overflow:hidden;
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(201,168,76,.3);
+  border-radius:4px;padding:48px 32px 40px;
+  cursor:pointer;transition:all .4s;
+}
+.choose-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(to bottom,transparent 40%,rgba(10,34,24,.9));
+  z-index:1;
+}
+.choose-card-img{
+  position:absolute;inset:0;
+  background-size:cover;background-position:center top;
+  opacity:.35;transition:opacity .4s,transform .6s;
+}
+.choose-card:hover .choose-card-img{opacity:.55;transform:scale(1.04)}
+.choose-card:hover{border-color:var(--gold);transform:translateY(-4px)}
+.choose-card-inner{position:relative;z-index:2}
+.choose-card .icon-circle{
+  width:56px;height:56px;border-radius:50%;
+  border:1px solid rgba(201,168,76,.4);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 20px;
+}
+.choose-card .icon-circle svg{width:24px;height:24px;stroke:var(--gold);fill:none;stroke-width:1.5}
+.choose-card .c-label{font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:600;color:var(--gold-lt);letter-spacing:4px;text-transform:uppercase;display:block;margin-bottom:8px}
+.choose-card .c-desc{font-size:10px;letter-spacing:2.5px;color:var(--muted);text-transform:uppercase;line-height:1.8}
+.bottom-icons-row{
+  display:flex;justify-content:center;gap:40px;
+  position:relative;z-index:2;
+  border-top:1px solid rgba(255,255,255,.06);
+  padding-top:40px;margin-top:0;
+}
+.bicon{display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;transition:all .2s}
+.bicon:hover .bicon-circle{border-color:var(--gold)}
+.bicon:hover svg{stroke:var(--gold-lt)}
+.bicon:hover span{color:var(--muted2)}
+.bicon-circle{width:46px;height:46px;border-radius:50%;border:1px solid rgba(201,168,76,.3);display:flex;align-items:center;justify-content:center;transition:all .2s}
+.bicon svg{width:20px;height:20px;stroke:var(--muted);fill:none;stroke-width:1.5;transition:stroke .2s}
+.bicon span{font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);transition:color .2s}
+
+/* ============================================================
+   EXPERT LIST PAGES (kadin / erkek)
+   ============================================================ */
+#kadin .hero-bg{background-image:url('https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=1600&auto=format&fit=crop&q=80')}
+#erkek .hero-bg{background-image:url('https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=1600&auto=format&fit=crop&q=80')}
+
+.expert-hero-wrap{position:relative;z-index:2;width:100%;max-width:1200px;margin:0 auto;padding:60px 60px 44px}
+.expert-page-headline{font-family:'Cormorant Garamond',serif;font-size:clamp(36px,4.5vw,62px);font-weight:300;max-width:700px;line-height:1.1;margin-bottom:40px}
+.featured-card-wrap{max-width:1200px;margin:0 auto;padding:0 60px 60px;position:relative;z-index:2}
+.featured-card{
+  background:rgba(10,34,24,.88);
+  border:1px solid rgba(201,168,76,.35);
+  border-radius:4px;padding:28px 28px 28px 28px;
+  display:flex;align-items:center;gap:28px;
+  max-width:580px;backdrop-filter:blur(12px);
+}
+.featured-card img{width:100px;height:120px;object-fit:cover;border-radius:3px;flex-shrink:0;border:1px solid rgba(201,168,76,.3)}
+.fc-name{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--gold-lt);letter-spacing:1px}
+.fc-role{font-size:12px;color:var(--muted2);margin-left:6px}
+.fc-spec{font-size:11px;color:var(--muted);margin-top:6px;letter-spacing:1px}
+.fc-rating{display:flex;align-items:center;gap:8px;margin-top:8px}
+.fc-rating .num{font-size:11px;color:var(--muted);letter-spacing:1px}
+
+/* Sections */
+.section-wrap{max-width:1200px;margin:0 auto;padding:60px 60px}
+.section-head{margin-bottom:40px}
+.section-title{font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:300;color:var(--gold-lt);letter-spacing:2px}
+
+/* Expert grid */
+.experts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(256px,1fr));gap:22px}
+.expert-tile{
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:4px;overflow:hidden;
+  cursor:pointer;transition:all .3s;
+}
+.expert-tile:hover{border-color:rgba(201,168,76,.45);transform:translateY(-5px);background:rgba(201,168,76,.05)}
+.expert-tile img{width:100%;height:230px;object-fit:cover;object-position:top;transition:filter .3s;filter:saturate(.8)}
+.expert-tile:hover img{filter:saturate(1)}
+.et-body{padding:18px 20px}
+.et-name{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--gold-lt)}
+.et-role{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.et-spec{font-size:11px;color:var(--muted2);margin-top:8px;line-height:1.6}
+.et-footer{display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.06)}
+.et-stars{display:flex;align-items:center;gap:6px}
+.et-stars .num{font-size:11px;color:var(--muted);letter-spacing:1px}
+
+/* Services grid */
+.services-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.svc-card{
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);
+  border-radius:4px;padding:22px;transition:all .3s;
+}
+.svc-card:hover{border-color:rgba(201,168,76,.3);background:rgba(201,168,76,.04)}
+.svc-name{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--white);margin-bottom:6px}
+.svc-desc{font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:14px}
+.svc-meta{display:flex;align-items:center;justify-content:space-between}
+.svc-price{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--gold)}
+.svc-dur{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+
+/* ============================================================
+   UZMAN DETAY SAYFASI
+   ============================================================ */
+#uzman-detay .hero-bg{background-image:url('https://images.unsplash.com/photo-1560066984-138dadb4c035?w=1600&auto=format&fit=crop&q=80')}
+.uzman-detay-wrap{max-width:1100px;margin:0 auto;padding:60px}
+.ud-top{display:grid;grid-template-columns:320px 1fr;gap:48px;align-items:start}
+.ud-img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:4px;border:1px solid var(--g-border)}
+.ud-name{font-family:'Cormorant Garamond',serif;font-size:48px;font-weight:300;letter-spacing:2px;margin-bottom:4px}
+.ud-role{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);margin-bottom:20px}
+.ud-bio{font-size:14px;color:var(--muted2);line-height:1.9;margin-bottom:28px}
+.ud-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.ud-tag{padding:6px 16px;border:1px solid rgba(201,168,76,.3);color:var(--gold);font-size:10px;letter-spacing:2px;text-transform:uppercase;border-radius:2px}
+.ud-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:32px}
+.ud-stat{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:4px;padding:16px;text-align:center}
+.ud-stat .val{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:600;color:var(--gold-lt)}
+.ud-stat .lbl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.ud-services{margin-top:48px}
+.reviews-section{margin-top:48px}
+.review-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:4px;padding:20px;margin-bottom:12px}
+.review-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.review-author{font-weight:600;font-size:13px;color:var(--muted2)}
+.review-text{font-size:13px;color:var(--muted);line-height:1.7}
+
+/* ============================================================
+   RANDEVU SAYFASI
+   ============================================================ */
+#randevu-al .hero-bg{background-image:url('https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=1600&auto=format&fit=crop&q=80')}
+.randevu-wrap{max-width:680px;margin:0 auto;padding:60px}
+.rform{background:rgba(22,56,40,.6);border:1px solid var(--g-border);border-radius:6px;padding:48px;backdrop-filter:blur(12px)}
+.rform-title{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:300;color:var(--gold-lt);margin-bottom:6px}
+.rform-sub{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:36px}
+.fgroup{margin-bottom:22px}
+.fgroup label{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.fgroup input,.fgroup select,.fgroup textarea{
+  width:100%;padding:13px 16px;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:3px;color:var(--white);font-size:13px;
+  transition:border-color .2s;
+}
+.fgroup input:focus,.fgroup select:focus,.fgroup textarea:focus{border-color:var(--gold)}
+.fgroup select option{background:var(--g-dark);color:var(--white)}
+.fgroup textarea{resize:vertical;min-height:90px;line-height:1.6}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-success{text-align:center;padding:20px 0;display:none}
+.success-icon{width:64px;height:64px;border-radius:50%;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:28px;color:var(--gold)}
+
+/* ============================================================
+   ADMIN — GİRİŞ
+   ============================================================ */
+#admin-giris{background:var(--g-dark);display:flex;align-items:center;justify-content:center;min-height:100vh;padding-top:70px}
+.login-box{background:rgba(22,56,40,.8);border:1px solid var(--g-border);border-radius:6px;padding:56px 48px;width:100%;max-width:420px;backdrop-filter:blur(12px)}
+.login-title{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;color:var(--gold-lt);margin-bottom:6px}
+.login-sub{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:36px}
+.login-err{background:rgba(192,57,43,.15);border:1px solid rgba(192,57,43,.4);color:#e57373;padding:12px 16px;border-radius:3px;font-size:12px;margin-bottom:16px;display:none}
+
+/* ============================================================
+   ADMIN — LAYOUT
+   ============================================================ */
+#admin-panel,#admin-randevular,#admin-uzmanlar,#admin-hizmetler{
+  display:none;min-height:100vh;padding-top:70px;
+}
+#admin-panel.active,#admin-randevular.active,#admin-uzmanlar.active,#admin-hizmetler.active{display:flex}
+.admin-layout{display:flex;width:100%;min-height:calc(100vh - 70px)}
+
+/* Sidebar */
+.admin-sidebar{
+  width:230px;flex-shrink:0;
+  background:rgba(0,0,0,.35);
+  border-right:1px solid var(--g-border);
+  padding:28px 0;
+  position:sticky;top:70px;height:calc(100vh - 70px);
+  overflow-y:auto;
+}
+.sidebar-section{font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);padding:0 24px 12px;margin-top:8px}
+.snav a{
+  display:flex;align-items:center;gap:12px;
+  padding:13px 24px;color:var(--muted);
+  font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+  transition:all .2s;cursor:pointer;
+  border-left:2px solid transparent;
+}
+.snav a:hover,.snav a.active{color:var(--white);background:rgba(201,168,76,.08);border-left-color:var(--gold)}
+.snav a svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.5;flex-shrink:0}
+.snav a .badge{margin-left:auto;background:var(--gold);color:var(--g-dark);font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px}
+
+/* Admin main */
+.admin-main{flex:1;padding:36px 40px;overflow-x:hidden}
+.admin-page-title{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:300;color:var(--white);margin-bottom:4px}
+.admin-page-sub{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:36px}
+
+/* Stats row */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:36px}
+.stat-card{background:rgba(255,255,255,.04);border:1px solid rgba(201,168,76,.12);border-radius:4px;padding:20px 24px}
+.stat-val{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:600;color:var(--gold-lt);line-height:1}
+.stat-lbl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.stat-change{font-size:11px;margin-top:4px}
+.stat-up{color:#6fcf97}
+.stat-down{color:#e57373}
+
+/* Table */
+.admin-table-wrap{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.07);border-radius:4px;overflow:hidden}
+.admin-table-header{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;border-bottom:1px solid rgba(255,255,255,.07)}
+.admin-table-title{font-size:13px;font-weight:600;color:var(--muted2);letter-spacing:1px}
+.admin-table{width:100%;border-collapse:collapse;font-size:12px}
+.admin-table th{
+  padding:12px 16px;text-align:left;
+  font-size:9px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);font-weight:400;
+  border-bottom:1px solid rgba(255,255,255,.07);
+  background:rgba(0,0,0,.15);
+}
+.admin-table td{
+  padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.05);
+  color:var(--muted2);vertical-align:middle;
+}
+.admin-table tr:last-child td{border-bottom:none}
+.admin-table tr:hover td{background:rgba(201,168,76,.04)}
+.admin-table .td-name{color:var(--white);font-weight:500}
+.admin-table .td-gold{color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:15px;font-weight:600}
+
+/* Status badges */
+.status-badge{
+  display:inline-block;padding:4px 12px;border-radius:2px;
+  font-size:9px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600;
+}
+.s-bekliyor{background:rgba(201,168,76,.15);color:var(--gold-lt)}
+.s-onaylandi{background:rgba(39,174,96,.15);color:#6fcf97}
+.s-iptal{background:rgba(192,57,43,.15);color:#e57373}
+.s-tamamlandi{background:rgba(100,150,255,.15);color:#a8c4f0}
+
+/* Calendar */
+.cal-grid{width:100%;border-collapse:collapse}
+.cal-grid th{padding:10px 8px;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:400;text-align:center;border-bottom:1px solid var(--g-border)}
+.cal-grid td{padding:6px 4px;border:1px solid rgba(255,255,255,.05);min-height:70px;vertical-align:top;width:calc(100%/7)}
+.cal-slot{background:rgba(201,168,76,.12);border-radius:2px;padding:4px 8px;margin:2px 0;font-size:10px;color:var(--gold-lt);cursor:pointer;letter-spacing:.5px;border-left:2px solid var(--gold);transition:background .2s}
+.cal-slot:hover{background:rgba(201,168,76,.25)}
+.cal-slot.barber{background:rgba(45,107,71,.3);border-left-color:#7dd8a0;color:#7dd8a0}
+.cal-slot.styling{background:rgba(100,150,200,.2);border-left-color:#a8d4f0;color:#a8d4f0}
+.cal-slot.makeup{background:rgba(200,100,150,.2);border-left-color:#f0a8d4;color:#f0a8d4}
+
+/* Uzman thumbnail in table */
+.uzman-mini{display:flex;align-items:center;gap:10px}
+.uzman-mini img{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--g-border);flex-shrink:0}
+.uzman-mini .uz-info .uz-name{font-size:13px;color:var(--white);font-weight:500}
+.uzman-mini .uz-info .uz-role{font-size:10px;color:var(--muted);letter-spacing:1px}
+
+/* Modal */
+.modal-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.75);z-index:1000;
+  align-items:center;justify-content:center;
+  padding:20px;
+}
+.modal-overlay.open{display:flex}
+.modal-box{
+  background:var(--g-dark);
+  border:1px solid var(--g-border);
+  border-radius:6px;padding:44px 48px;
+  width:100%;max-width:520px;
+  position:relative;max-height:90vh;overflow-y:auto;
+}
+.modal-close{position:absolute;top:18px;right:22px;font-size:22px;color:var(--muted);transition:color .2s}
+.modal-close:hover{color:var(--white)}
+.modal-title{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:var(--gold-lt);margin-bottom:4px}
+.modal-sub{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:32px}
+
+/* Responsive */
+@media(max-width:1100px){
+  .ud-top{grid-template-columns:240px 1fr;gap:32px}
+}
+@media(max-width:900px){
+  #header{padding:0 24px}
+  .header-nav{gap:16px}
+  .header-nav a{display:none}
+  .header-nav .nav-book-btn{display:flex}
+  .home-content{padding:48px 24px}
+  .choose-grid{grid-template-columns:1fr 1fr;gap:14px}
+  .bottom-icons-row{gap:20px}
+  .bicon span{display:none}
+  .expert-hero-wrap,.featured-card-wrap,.section-wrap{padding-left:24px;padding-right:24px}
+  .experts-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .ud-top{grid-template-columns:1fr}
+  .uzman-detay-wrap{padding:32px 24px}
+  .randevu-wrap{padding:32px 24px}
+  .rform{padding:32px 24px}
+  .admin-sidebar{display:none}
+  .admin-main{padding:24px 20px}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+  .choose-grid{grid-template-columns:1fr 1fr}
+  .frow{grid-template-columns:1fr}
+  .ud-stats{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- ====================================================
+     HEADER
+     ==================================================== -->
+<header id="header">
+  <div class="logo-wrap" onclick="goto('anasayfa')">
+    <svg class="logo-svg" viewBox="0 0 44 44" fill="none">
+      <path d="M7 38 L22 6 L37 38" stroke="#c9a84c" stroke-width="2" fill="none"/>
+      <path d="M7 38 L22 24 L37 38" stroke="#c9a84c" stroke-width="1.5" fill="none" opacity=".55"/>
+      <line x1="13" y1="29" x2="31" y2="29" stroke="#c9a84c" stroke-width="1.5"/>
+    </svg>
+    <div class="vline"></div>
+    <div class="logo-text">
+      <span class="brand">AURA</span>
+      <span class="sub">— Salon —</span>
+    </div>
+  </div>
+  <nav class="header-nav">
+    <a onclick="goto('kadin')">Kadın</a>
+    <a onclick="goto('erkek')">Erkek</a>
+    <a onclick="goto('randevu-al')">Fiyatlar</a>
+    <button class="btn-gold btn-sm nav-book-btn" onclick="goto('randevu-al')">Randevu Al</button>
+    <span id="admin-header-badge" class="admin-badge" style="display:none;cursor:pointer" onclick="goto('admin-panel')">⚙ Admin</span>
+  </nav>
+</header>
+
+<!-- ====================================================
+     ANA SAYFA
+     ==================================================== -->
+<div id="anasayfa" class="page active">
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-overlay"></div>
+    <svg class="waves" viewBox="0 0 1400 700" preserveAspectRatio="xMidYMid slice">
+      <path d="M0 350 Q350 250 700 350 Q1050 450 1400 350" stroke="#c9a84c" stroke-width="1.5" fill="none"/>
+      <path d="M0 370 Q350 270 700 370 Q1050 470 1400 370" stroke="#c9a84c" stroke-width=".8" fill="none"/>
+      <path d="M0 390 Q350 290 700 390 Q1050 490 1400 390" stroke="#c9a84c" stroke-width=".4" fill="none"/>
+    </svg>
+    <div class="home-content">
+      <p class="home-tagline">Aura Salon · Beauty &amp; Grooming Ecosystem</p>
+      <h1 class="home-headline">En İyi Halinizi<br>Keşfedin. <em>Deneyiminizi</em><br>Seçin.</h1>
+      <div class="choose-grid">
+        <div class="choose-card" onclick="goto('kadin')">
+          <div class="choose-card-img" style="background-image:url('https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=800&auto=format&fit=crop&q=80')"></div>
+          <div class="choose-card-inner">
+            <div class="icon-circle">
+              <svg viewBox="0 0 24 24"><path d="M12 2C8 2 5 6 5 10c0 5 7 12 7 12s7-7 7-12c0-4-3-8-7-8z"/></svg>
+            </div>
+            <span class="c-label">Kadın</span>
+            <p class="c-desc">Renk Barı · Saç Tasarımı<br>Makyaj · Tırnak</p>
+          </div>
+        </div>
+        <div class="choose-card" onclick="goto('erkek')">
+          <div class="choose-card-img" style="background-image:url('https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=800&auto=format&fit=crop&q=80')"></div>
+          <div class="choose-card-inner">
+            <div class="icon-circle">
+              <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <span class="c-label">Erkek</span>
+            <p class="c-desc">Berber · Sakal Tasarımı<br>Saç · Bakım</p>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-icons-row">
+        <div class="bicon" onclick="goto('kadin')">
+          <div class="bicon-circle"><svg viewBox="0 0 24 24"><path d="M9 11a3 3 0 1 0 6 0 3 3 0 0 0-6 0"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div>
+          <span>Saç Tasarımı</span>
+        </div>
+        <div class="bicon" onclick="goto('kadin')">
+          <div class="bicon-circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9"/></svg></div>
+          <span>Renk Barı</span>
+        </div>
+        <div class="bicon" onclick="goto('erkek')">
+          <div class="bicon-circle"><svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 1 5 5v3a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z"/><path d="M4 20c0-3.6 3.6-6 8-6s8 2.4 8 6"/></svg></div>
+          <span>Bakım</span>
+        </div>
+        <div class="bicon" onclick="goto('kadin')">
+          <div class="bicon-circle"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="3" height="14" rx="1.5"/><rect x="15" y="8" width="3" height="14" rx="1.5"/></svg></div>
+          <span>Tırnak &amp; Güzellik</span>
+        </div>
+        <div class="bicon" onclick="goto('admin-giris')">
+          <div class="bicon-circle"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <span>Uzmanlar</span>
+        </div>
+      </div>
+    </div>
+    <svg class="sparkle" width="32" height="32" viewBox="0 0 32 32"><path d="M16 0 L17.8 14 L32 16 L17.8 18 L16 32 L14.2 18 L0 16 L14.2 14 Z" fill="#c9a84c"/></svg>
+  </div>
+</div>
+
+<!-- ====================================================
+     KADIN SAYFASI
+     ==================================================== -->
+<div id="kadin" class="page">
+  <button style="position:absolute;top:80px;left:40px;z-index:10" class="btn-outline btn-sm" onclick="goto('anasayfa')">← Geri</button>
+  <div class="hero" style="min-height:560px">
+    <div class="hero-bg"></div>
+    <div class="hero-overlay"></div>
+    <svg class="waves" viewBox="0 0 1400 560" preserveAspectRatio="xMidYMid slice">
+      <path d="M0 280 Q350 180 700 280 Q1050 380 1400 280" stroke="#c9a84c" stroke-width="1.2" fill="none"/>
+    </svg>
+    <div style="width:100%;position:relative;z-index:2">
+      <div class="expert-hero-wrap">
+        <h1 class="expert-page-headline">Renk Barı &amp; Tasarım Stüdyosu.<br>Uzmanlarımızla Tanışın.</h1>
+        <p class="muted-label" style="margin-bottom:14px">Uzmanlığa Göre Filtrele</p>
+        <div class="filter-tabs" id="kadin-filters">
+          <button class="ftab active" data-filter="all">Tümü</button>
+          <button class="ftab" data-filter="colorist">Kolorist</button>
+          <button class="ftab" data-filter="stylist">Stilist</button>
+          <button class="ftab" data-filter="makeup">Makyaj</button>
+          <button class="ftab" data-filter="nails">Tırnak</button>
+        </div>
+      </div>
+      <div class="featured-card-wrap" id="kadin-featured"></div>
+    </div>
+    <svg class="sparkle" width="28" height="28" viewBox="0 0 28 28"><path d="M14 0 L15.8 12.2 L28 14 L15.8 15.8 L14 28 L12.2 15.8 L0 14 L12.2 12.2 Z" fill="#c9a84c"/></svg>
+  </div>
+
+  <div class="section-wrap">
+    <div class="section-head">
+      <h2 class="section-title">Kadın Uzmanlarımız</h2>
+      <div class="gold-divider"></div>
+    </div>
+    <div class="experts-grid" id="kadin-grid">
+      <div style="color:var(--muted);font-size:13px;padding:20px">Uzmanlar yükleniyor…</div>
+    </div>
+  </div>
+
+  <div class="section-wrap" style="padding-top:0" id="kadin-svc-section">
+    <div class="section-head">
+      <h2 class="section-title">Kadın Hizmetleri &amp; Fiyatlar</h2>
+      <div class="gold-divider"></div>
+    </div>
+    <div class="services-grid" id="kadin-services">
+      <div style="color:var(--muted);font-size:13px;padding:20px">Hizmetler yükleniyor…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================================
+     ERKEK SAYFASI
+     ==================================================== -->
+<div id="erkek" class="page">
+  <button style="position:absolute;top:80px;left:40px;z-index:10" class="btn-outline btn-sm" onclick="goto('anasayfa')">← Geri</button>
+  <div class="hero" style="min-height:560px">
+    <div class="hero-bg"></div>
+    <div class="hero-overlay"></div>
+    <svg class="waves" viewBox="0 0 1400 560" preserveAspectRatio="xMidYMid slice">
+      <path d="M0 280 Q350 180 700 280 Q1050 380 1400 280" stroke="#c9a84c" stroke-width="1.2" fill="none"/>
+    </svg>
+    <div style="width:100%;position:relative;z-index:2">
+      <div class="expert-hero-wrap">
+        <h1 class="expert-page-headline">Berber Salonu.<br>Erkek Bakım İstasyonu.</h1>
+        <p class="muted-label" style="margin-bottom:14px">Uzmanlığa Göre Filtrele</p>
+        <div class="filter-tabs" id="erkek-filters">
+          <button class="ftab active" data-filter="all">Tümü</button>
+          <button class="ftab" data-filter="barber">Berber</button>
+          <button class="ftab" data-filter="beard">Sakal</button>
+          <button class="ftab" data-filter="hair">Saç</button>
+          <button class="ftab" data-filter="grooming">Bakım</button>
+        </div>
+      </div>
+      <div class="featured-card-wrap" id="erkek-featured"></div>
+    </div>
+    <svg class="sparkle" width="28" height="28" viewBox="0 0 28 28"><path d="M14 0 L15.8 12.2 L28 14 L15.8 15.8 L14 28 L12.2 15.8 L0 14 L12.2 12.2 Z" fill="#c9a84c"/></svg>
+  </div>
+
+  <div class="section-wrap">
+    <div class="section-head">
+      <h2 class="section-title">Erkek Uzmanlarımız</h2>
+      <div class="gold-divider"></div>
+    </div>
+    <div class="experts-grid" id="erkek-grid">
+      <div style="color:var(--muted);font-size:13px;padding:20px">Uzmanlar yükleniyor…</div>
+    </div>
+  </div>
+
+  <div class="section-wrap" style="padding-top:0">
+    <div class="section-head">
+      <h2 class="section-title">Erkek Hizmetleri &amp; Fiyatlar</h2>
+      <div class="gold-divider"></div>
+    </div>
+    <div class="services-grid" id="erkek-services">
+      <div style="color:var(--muted);font-size:13px;padding:20px">Hizmetler yükleniyor…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================================
+     UZMAN DETAY
+     ==================================================== -->
+<div id="uzman-detay" class="page">
+  <button style="position:absolute;top:80px;left:40px;z-index:10" class="btn-outline btn-sm" id="uzman-geri-btn">← Geri</button>
+  <div class="hero" style="min-height:300px">
+    <div class="hero-bg"></div>
+    <div class="hero-overlay"></div>
+    <div style="position:relative;z-index:2;padding:80px 60px 48px;max-width:1200px;margin:0 auto;width:100%">
+      <p class="gold-label" style="margin-bottom:12px">Uzman Profili</p>
+      <h1 class="serif-head" id="ud-headline" style="font-size:clamp(36px,4vw,56px)">—</h1>
+    </div>
+    <svg class="sparkle" width="28" height="28" viewBox="0 0 28 28"><path d="M14 0 L15.8 12.2 L28 14 L15.8 15.8 L14 28 L12.2 15.8 L0 14 L12.2 12.2 Z" fill="#c9a84c"/></svg>
+  </div>
+  <div class="uzman-detay-wrap">
+    <div class="ud-top" id="ud-top">
+      <div style="color:var(--muted);font-size:13px">Yükleniyor…</div>
+    </div>
+    <div class="ud-services" id="ud-services"></div>
+    <div class="reviews-section" id="ud-reviews"></div>
+  </div>
+</div>
+
+<!-- ====================================================
+     RANDEVU AL
+     ==================================================== -->
+<div id="randevu-al" class="page">
+  <div class="hero" style="min-height:320px">
+    <div class="hero-bg"></div>
+    <div class="hero-overlay"></div>
+    <div style="position:relative;z-index:2;padding:80px 60px 48px;max-width:1200px;margin:0 auto;width:100%">
+      <p class="gold-label" style="margin-bottom:12px">Online Rezervasyon</p>
+      <h1 class="serif-head" style="font-size:clamp(36px,4vw,58px)">Randevunuzu Alın</h1>
+    </div>
+    <svg class="sparkle" width="28" height="28" viewBox="0 0 28 28"><path d="M14 0 L15.8 12.2 L28 14 L15.8 15.8 L14 28 L12.2 15.8 L0 14 L12.2 12.2 Z" fill="#c9a84c"/></svg>
+  </div>
+  <div class="randevu-wrap">
+    <div class="rform" id="randevu-form-wrap">
+      <h2 class="rform-title">Randevu Formu</h2>
+      <p class="rform-sub">Tüm alanları doldurunuz</p>
+      <div class="fgroup">
+        <label>Adınız Soyadınız *</label>
+        <input type="text" id="r-ad" placeholder="Adınız Soyadınız">
+      </div>
+      <div class="fgroup">
+        <label>Telefon *</label>
+        <input type="tel" id="r-tel" placeholder="+90 5xx xxx xx xx">
+      </div>
+      <div class="fgroup">
+        <label>E-posta</label>
+        <input type="email" id="r-email" placeholder="ornek@email.com">
+      </div>
+      <div class="frow">
+        <div class="fgroup">
+          <label>Uzman</label>
+          <select id="r-uzman"><option value="">Uzman Seçin</option></select>
+        </div>
+        <div class="fgroup">
+          <label>Hizmet</label>
+          <select id="r-hizmet"><option value="">Hizmet Seçin</option></select>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="fgroup">
+          <label>Tarih *</label>
+          <input type="date" id="r-tarih">
+        </div>
+        <div class="fgroup">
+          <label>Saat *</label>
+          <select id="r-saat">
+            <option>09:00</option><option>09:30</option><option>10:00</option><option>10:30</option>
+            <option>11:00</option><option>11:30</option><option>12:00</option><option>13:00</option>
+            <option>13:30</option><option>14:00</option><option>14:30</option><option>15:00</option>
+            <option>15:30</option><option>16:00</option><option>16:30</option><option>17:00</option>
+            <option>17:30</option><option>18:00</option>
+          </select>
+        </div>
+      </div>
+      <div class="fgroup">
+        <label>Notlarınız</label>
+        <textarea id="r-not" placeholder="Özel isteklerinizi yazabilirsiniz…"></textarea>
+      </div>
+      <div id="randevu-err" style="color:#e57373;font-size:12px;margin-bottom:12px;display:none"></div>
+      <button class="btn-gold" style="width:100%;justify-content:center;padding:16px" onclick="randevuGonder()">Randevuyu Onayla →</button>
+    </div>
+    <div class="form-success" id="randevu-success">
+      <div class="success-icon">✓</div>
+      <div class="serif-head" style="font-size:30px;color:var(--gold-lt);margin-bottom:8px">Randevunuz Alındı!</div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.8">Kısa süre içinde sizi arayacağız.<br>Aura Salon'u tercih ettiğiniz için teşekkürler.</p>
+      <button class="btn-outline" style="margin-top:28px" onclick="goto('anasayfa')">Ana Sayfaya Dön</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================================
+     ADMİN GİRİŞ
+     ==================================================== -->
+<div id="admin-giris" class="page" style="align-items:center;justify-content:center;display:none">
+  <div class="login-box">
+    <h2 class="login-title">Admin Girişi</h2>
+    <p class="login-sub">Aura Salon Yönetim Paneli</p>
+    <div class="login-err" id="login-err">Şifre hatalı. Tekrar deneyin.</div>
+    <div class="fgroup"><label>Şifre</label><input type="password" id="admin-pw" placeholder="••••••••" onkeydown="if(event.key==='Enter')adminGiris()"></div>
+    <button class="btn-gold" style="width:100%;justify-content:center;margin-top:8px" onclick="adminGiris()">Giriş Yap</button>
+    <button class="btn-outline" style="width:100%;justify-content:center;margin-top:12px" onclick="goto('anasayfa')">← Geri Dön</button>
+  </div>
+</div>
+
+<!-- ====================================================
+     ADMİN — DASHBOARD
+     ==================================================== -->
+<div id="admin-panel" class="page">
+  <div class="admin-layout">
+    <nav class="admin-sidebar">
+      <div class="sidebar-section">Yönetim</div>
+      <ul class="snav">
+        <li><a class="active" onclick="goto('admin-panel')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</a></li>
+        <li><a onclick="goto('admin-randevular')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>Randevular <span class="badge" id="sb-bekliyor-badge">0</span></a></li>
+        <li><a onclick="goto('admin-uzmanlar')"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Uzmanlar</a></li>
+        <li><a onclick="goto('admin-hizmetler')"><svg viewBox="0 0 24 24"><path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z"/><path d="M20.5 10H19V8.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M9.5 14c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5S8 21.33 8 20.5v-5c0-.83.67-1.5 1.5-1.5z"/><path d="M3.5 14H5v1.5c0 .83-.67 1.5-1.5 1.5S2 16.33 2 15.5 2.67 14 3.5 14z"/></svg>Hizmetler</a></li>
+      </ul>
+      <div class="sidebar-section" style="margin-top:24px">Hesap</div>
+      <ul class="snav">
+        <li><a onclick="adminCikis()"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Çıkış Yap</a></li>
+      </ul>
+    </nav>
+    <main class="admin-main">
+      <h1 class="admin-page-title">Dashboard</h1>
+      <p class="admin-page-sub">Genel Bakış</p>
+      <div class="stats-row" id="dash-stats">
+        <div class="stat-card"><div class="stat-val" id="st-bugun">–</div><div class="stat-lbl">Bugünkü Randevular</div></div>
+        <div class="stat-card"><div class="stat-val" id="st-bekliyor">–</div><div class="stat-lbl">Bekleyen</div></div>
+        <div class="stat-card"><div class="stat-val" id="st-uzman">–</div><div class="stat-lbl">Aktif Uzman</div></div>
+        <div class="stat-card"><div class="stat-val" id="st-ay">–</div><div class="stat-lbl">Bu Ayki Toplam</div></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:start">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;color:var(--gold-lt);letter-spacing:1px">Haftalık Takvim</h3>
+            <div style="display:flex;gap:10px">
+              <button class="btn-outline btn-sm" id="cal-prev" onclick="calPrev()">‹ Önceki</button>
+              <button class="btn-outline btn-sm" id="cal-week-label">—</button>
+              <button class="btn-outline btn-sm" id="cal-next" onclick="calNext()">Sonraki ›</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="cal-grid" id="cal-table">
+              <thead><tr>
+                <th>Pzt</th><th>Sal</th><th>Çar</th><th>Per</th><th>Cum</th><th>Cmt</th><th>Paz</th>
+              </tr></thead>
+              <tbody id="cal-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;color:var(--gold-lt);letter-spacing:1px;margin-bottom:16px">Yaklaşan Randevular</h3>
+          <div id="yaklasan-list" style="display:flex;flex-direction:column;gap:10px"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ====================================================
+     ADMİN — RANDEVULAR
+     ==================================================== -->
+<div id="admin-randevular" class="page">
+  <div class="admin-layout">
+    <nav class="admin-sidebar">
+      <div class="sidebar-section">Yönetim</div>
+      <ul class="snav">
+        <li><a onclick="goto('admin-panel')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</a></li>
+        <li><a class="active" onclick="goto('admin-randevular')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>Randevular</a></li>
+        <li><a onclick="goto('admin-uzmanlar')"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Uzmanlar</a></li>
+        <li><a onclick="goto('admin-hizmetler')"><svg viewBox="0 0 24 24"><path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z"/></svg>Hizmetler</a></li>
+        <li><a onclick="adminCikis()"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Çıkış</a></li>
+      </ul>
+    </nav>
+    <main class="admin-main">
+      <h1 class="admin-page-title">Randevular</h1>
+      <p class="admin-page-sub">Tüm rezervasyonlar</p>
+
+      <div style="display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap">
+        <button class="ftab active" data-rfilter="all" onclick="randevuFiltrele('all',this)">Tümü</button>
+        <button class="ftab" data-rfilter="bekliyor" onclick="randevuFiltrele('bekliyor',this)">Bekliyor</button>
+        <button class="ftab" data-rfilter="onaylandi" onclick="randevuFiltrele('onaylandi',this)">Onaylı</button>
+        <button class="ftab" data-rfilter="tamamlandi" onclick="randevuFiltrele('tamamlandi',this)">Tamamlandı</button>
+        <button class="ftab" data-rfilter="iptal" onclick="randevuFiltrele('iptal',this)">İptal</button>
+        <input type="text" id="randevu-ara" placeholder="Ad, telefon veya hizmet ara…" style="margin-left:auto;padding:8px 16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);border-radius:2px;color:var(--white);font-size:12px;min-width:220px" oninput="randevuFiltrele(currentRFilter,null)">
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr>
+            <th>Müşteri</th><th>Uzman</th><th>Hizmet</th><th>Tarih &amp; Saat</th><th>Durum</th><th>İşlem</th>
+          </tr></thead>
+          <tbody id="randevular-tbody">
+            <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px">Yükleniyor…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ====================================================
+     ADMİN — UZMANLAR
+     ==================================================== -->
+<div id="admin-uzmanlar" class="page">
+  <div class="admin-layout">
+    <nav class="admin-sidebar">
+      <div class="sidebar-section">Yönetim</div>
+      <ul class="snav">
+        <li><a onclick="goto('admin-panel')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</a></li>
+        <li><a onclick="goto('admin-randevular')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>Randevular</a></li>
+        <li><a class="active" onclick="goto('admin-uzmanlar')"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Uzmanlar</a></li>
+        <li><a onclick="goto('admin-hizmetler')"><svg viewBox="0 0 24 24"><path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z"/></svg>Hizmetler</a></li>
+        <li><a onclick="adminCikis()"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Çıkış</a></li>
+      </ul>
+    </nav>
+    <main class="admin-main">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:36px">
+        <div>
+          <h1 class="admin-page-title">Uzmanlar</h1>
+          <p class="admin-page-sub">Ekip yönetimi</p>
+        </div>
+        <button class="btn-gold" onclick="uzmanModalAc()">+ Yeni Uzman</button>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr>
+            <th>Uzman</th><th>Rol</th><th>Uzmanlık</th><th>Cinsiyet</th><th>Puan</th><th>Durum</th><th>İşlem</th>
+          </tr></thead>
+          <tbody id="uzmanlar-tbody">
+            <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px">Yükleniyor…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ====================================================
+     ADMİN — HİZMETLER
+     ==================================================== -->
+<div id="admin-hizmetler" class="page">
+  <div class="admin-layout">
+    <nav class="admin-sidebar">
+      <div class="sidebar-section">Yönetim</div>
+      <ul class="snav">
+        <li><a onclick="goto('admin-panel')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</a></li>
+        <li><a onclick="goto('admin-randevular')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/></svg>Randevular</a></li>
+        <li><a onclick="goto('admin-uzmanlar')"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Uzmanlar</a></li>
+        <li><a class="active" onclick="goto('admin-hizmetler')"><svg viewBox="0 0 24 24"><path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z"/></svg>Hizmetler</a></li>
+        <li><a onclick="adminCikis()"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Çıkış</a></li>
+      </ul>
+    </nav>
+    <main class="admin-main">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:36px">
+        <div>
+          <h1 class="admin-page-title">Hizmetler</h1>
+          <p class="admin-page-sub">Fiyat ve süre yönetimi</p>
+        </div>
+        <button class="btn-gold" onclick="hizmetModalAc()">+ Yeni Hizmet</button>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr>
+            <th>Hizmet Adı</th><th>Kategori</th><th>Cinsiyet</th><th>Süre</th><th>Fiyat</th><th>Durum</th><th>İşlem</th>
+          </tr></thead>
+          <tbody id="hizmetler-tbody">
+            <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px">Yükleniyor…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ====================================================
+     MODALLER
+     ==================================================== -->
+<!-- Uzman modal -->
+<div class="modal-overlay" id="uzman-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="modalKapat('uzman-modal')">✕</button>
+    <h2 class="modal-title" id="uzman-modal-title">Yeni Uzman</h2>
+    <p class="modal-sub" id="uzman-modal-sub">Uzman bilgilerini girin</p>
+    <input type="hidden" id="um-id">
+    <div class="frow">
+      <div class="fgroup"><label>Ad *</label><input type="text" id="um-ad" placeholder="Ad"></div>
+      <div class="fgroup"><label>Soyad *</label><input type="text" id="um-soyad" placeholder="Soyad"></div>
+    </div>
+    <div class="frow">
+      <div class="fgroup"><label>Unvan / Rol *</label><input type="text" id="um-rol" placeholder="Master Berber"></div>
+      <div class="fgroup"><label>Cinsiyet</label>
+        <select id="um-cinsiyet">
+          <option value="kadin">Kadın Uzmanı</option>
+          <option value="erkek">Erkek Uzmanı</option>
+          <option value="hepsi">Her İkisi</option>
+        </select>
+      </div>
+    </div>
+    <div class="fgroup"><label>Uzmanlık Alanı</label><input type="text" id="um-uzmanlik" placeholder="Balayage, Renklendirme…"></div>
+    <div class="fgroup"><label>Etiketler (filtre için)</label>
+      <select id="um-tag">
+        <option value="colorist">Kolorist</option>
+        <option value="stylist">Stilist</option>
+        <option value="makeup">Makyaj</option>
+        <option value="nails">Tırnak</option>
+        <option value="barber">Berber</option>
+        <option value="beard">Sakal</option>
+        <option value="hair">Saç</option>
+        <option value="grooming">Bakım</option>
+      </select>
+    </div>
+    <div class="fgroup"><label>Biyografi</label><textarea id="um-bio" placeholder="Uzman hakkında…" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);border-radius:3px;color:var(--white);padding:12px 16px;width:100%"></textarea></div>
+    <div class="fgroup"><label>Fotoğraf URL</label><input type="url" id="um-foto" placeholder="https://…"></div>
+    <div class="frow">
+      <div class="fgroup"><label>Puan (1-5)</label><input type="number" id="um-puan" value="5" min="1" max="5" step="0.1"></div>
+      <div class="fgroup"><label>Deneyim (Yıl)</label><input type="number" id="um-deneyim" value="5" min="0"></div>
+    </div>
+    <div id="uzman-modal-err" style="color:#e57373;font-size:12px;margin-bottom:12px;display:none"></div>
+    <button class="btn-gold" style="width:100%;justify-content:center" onclick="uzmanKaydet()">Kaydet</button>
+  </div>
+</div>
+
+<!-- Hizmet modal -->
+<div class="modal-overlay" id="hizmet-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="modalKapat('hizmet-modal')">✕</button>
+    <h2 class="modal-title" id="hizmet-modal-title">Yeni Hizmet</h2>
+    <p class="modal-sub">Hizmet bilgilerini girin</p>
+    <input type="hidden" id="hm-id">
+    <div class="fgroup"><label>Hizmet Adı *</label><input type="text" id="hm-ad" placeholder="Saç Boyama"></div>
+    <div class="fgroup"><label>Açıklama</label><textarea id="hm-aciklama" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);border-radius:3px;color:var(--white);padding:12px 16px;width:100%;min-height:70px" placeholder="Hizmet açıklaması…"></textarea></div>
+    <div class="frow">
+      <div class="fgroup"><label>Kategori</label>
+        <select id="hm-kategori">
+          <option value="sac">Saç</option>
+          <option value="renk">Renk Barı</option>
+          <option value="sakal">Sakal</option>
+          <option value="tirnak">Tırnak</option>
+          <option value="makyaj">Makyaj</option>
+          <option value="bakim">Bakım</option>
+        </select>
+      </div>
+      <div class="fgroup"><label>Cinsiyet</label>
+        <select id="hm-cinsiyet">
+          <option value="kadin">Kadın</option>
+          <option value="erkek">Erkek</option>
+          <option value="hepsi">Her İkisi</option>
+        </select>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="fgroup"><label>Süre (dk) *</label><input type="number" id="hm-sure" placeholder="60" min="5"></div>
+      <div class="fgroup"><label>Fiyat (₺) *</label><input type="number" id="hm-fiyat" placeholder="350" min="0"></div>
+    </div>
+    <div id="hizmet-modal-err" style="color:#e57373;font-size:12px;margin-bottom:12px;display:none"></div>
+    <button class="btn-gold" style="width:100%;justify-content:center" onclick="hizmetKaydet()">Kaydet</button>
+  </div>
+</div>
+
+<!-- Randevu detay modal -->
+<div class="modal-overlay" id="randevu-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="modalKapat('randevu-modal')">✕</button>
+    <h2 class="modal-title">Randevu Detayı</h2>
+    <div id="randevu-modal-icerik" style="margin-top:24px"></div>
+    <div style="display:flex;gap:10px;margin-top:24px;flex-wrap:wrap" id="randevu-modal-butonlar"></div>
+  </div>
+</div>
+
+<!-- ====================================================
+     JAVASCRIPT
+     ==================================================== -->
+<script>
+/* ==========================================================
+   KONFİGÜRASYON — BURAYA KENDİ BİLGİLERİNİZİ GİRİN
+   ========================================================== */
+const CONFIG = {
+  supabase_url: 'https://nqmkhbbevpzgsgzmdstn.supabase.co',       // Supabase projenizin URL'si
+  supabase_anon_key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5xbWtoYmJldnB6Z3Nnem1kc3RuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUzOTY5NjEsImV4cCI6MjA5MDk3Mjk2MX0.pfUVn_kGen2YO_DEqnhtdVab2TrqR1RdH7GZnjZJADs', // Supabase anon public key
+  admin_sifre: 'admin123'                      // Admin şifresini değiştirin!
+};
+
+/* ==========================================================
+   DEMO VERİLER (Supabase bağlanana kadar kullanılır)
+   ========================================================== */
+const DEMO = {
+  uzmanlar: [
+    {id:'d1',ad:'Ava',soyad:'Martinez',rol:'Uzman Kolorist',uzmanlik:'Balayage, Yaratıcı Renk',biyografi:'10 yıllık deneyimiyle Ava, balayage ve yaratıcı renklendirme konusunda uzmanlaşmış bir saç boyama ustasıdır.',puan:4.9,cinsiyet:'kadin',foto_url:'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&auto=format&fit=crop&q=80',tag:'colorist',deneyim:10,aktif:true},
+    {id:'d2',ad:'Sofia',soyad:'Lee',rol:'Saç Stilisti',uzmanlik:'Keratin, Şekillendirme',biyografi:'Sofia, modern saç tasarımı ve keratin bakımında uzmanlaşmış, 7 yıllık deneyimli bir stilisttir.',puan:4.8,cinsiyet:'kadin',foto_url:'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=600&auto=format&fit=crop&q=80',tag:'stylist',deneyim:7,aktif:true},
+    {id:'d3',ad:'Maya',soyad:'Torres',rol:'Tırnak Sanatçısı',uzmanlik:'Jel Tırnak, Tırnak Sanatı',biyografi:'Maya, yaratıcı tırnak tasarımları ve kalıcı oje uygulamalarıyla tanınan bir tırnak ustasıdır.',puan:5.0,cinsiyet:'kadin',foto_url:'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=600&auto=format&fit=crop&q=80',tag:'nails',deneyim:5,aktif:true},
+    {id:'d4',ad:'Elena',soyad:'Rossi',rol:'Makyaj Sanatçısı',uzmanlik:'Gelin Makyajı, Editöryal',biyografi:'Elena, gelin ve özel gün makyajında uzmanlaşmış, uluslararası deneyime sahip bir sanatçıdır.',puan:4.9,cinsiyet:'kadin',foto_url:'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=600&auto=format&fit=crop&q=80',tag:'makeup',deneyim:8,aktif:true},
+    {id:'d5',ad:'David',soyad:'Chen',rol:'Usta Berber',uzmanlik:'Geleneksel Tıraş, Fade',biyografi:'David, geleneksel tıraş ve modern fade tekniklerinde uzmanlaşmış, 12 yıllık deneyimli bir usta berberdir.',puan:5.0,cinsiyet:'erkek',foto_url:'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&auto=format&fit=crop&q=80',tag:'barber',deneyim:12,aktif:true},
+    {id:'d6',ad:'Marco',soyad:'Reyes',rol:'Sakal Uzmanı',uzmanlik:'Sakal Şekillendirme, Sıcak Havlu',biyografi:'Marco, özenli sakal bakımı ve hot towel tıraşında uzmanlaşmış bir grooming uzmanıdır.',puan:4.8,cinsiyet:'erkek',foto_url:'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=600&auto=format&fit=crop&q=80',tag:'beard',deneyim:6,aktif:true},
+    {id:'d7',ad:'Alex',soyad:'Kim',rol:'Saç Uzmanı',uzmanlik:'Tekstür, Modern Kesim',biyografi:'Alex, modern saç stilleri ve doku çalışmalarında uzmanlaşmış, trend odaklı bir saç uzmanıdır.',puan:4.7,cinsiyet:'erkek',foto_url:'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=600&auto=format&fit=crop&q=80',tag:'hair',deneyim:5,aktif:true},
+    {id:'d8',ad:'James',soyad:'Wright',rol:'Bakım Uzmanı',uzmanlik:'Saç Derisi Bakımı, Stil',biyografi:'James, kafa derisi sağlığı ve erkek bakım rutinleri konusunda uzmanlaşmış bir grooming uzmanıdır.',puan:4.9,cinsiyet:'erkek',foto_url:'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=600&auto=format&fit=crop&q=80',tag:'grooming',deneyim:9,aktif:true},
+  ],
+  hizmetler: [
+    {id:'h1',ad:'Balayage',aciklama:'Doğal görünümlü gradyan renk tekniği',sure:150,fiyat:850,kategori:'renk',cinsiyet:'kadin',aktif:true},
+    {id:'h2',ad:'Tam Saç Boyama',aciklama:'Kökten uca tek ton veya çift ton boyama',sure:90,fiyat:450,kategori:'renk',cinsiyet:'kadin',aktif:true},
+    {id:'h3',ad:'Saç Kesimi',aciklama:'Saç yıkama, kesim ve fön dahil',sure:60,fiyat:280,kategori:'sac',cinsiyet:'kadin',aktif:true},
+    {id:'h4',ad:'Keratin Bakımı',aciklama:'Brezilya keratin ile düzleştirme ve nem',sure:180,fiyat:1200,kategori:'bakim',cinsiyet:'kadin',aktif:true},
+    {id:'h5',ad:'Gelin Makyajı',aciklama:'Özel gün makyajı, uzun ömürlü uygulama',sure:90,fiyat:750,kategori:'makyaj',cinsiyet:'kadin',aktif:true},
+    {id:'h6',ad:'Jel Tırnak',aciklama:'Kalıcı jel oje, istenen tasarım',sure:60,fiyat:320,kategori:'tirnak',cinsiyet:'kadin',aktif:true},
+    {id:'h7',ad:'Klasik Berber Kesimi',aciklama:'Saç yıkama, makine ve makas ile kesim',sure:45,fiyat:180,kategori:'sac',cinsiyet:'erkek',aktif:true},
+    {id:'h8',ad:'Geleneksel Tıraş',aciklama:'Sıcak havlu ve düz jilet ile tıraş',sure:45,fiyat:220,kategori:'sakal',cinsiyet:'erkek',aktif:true},
+    {id:'h9',ad:'Sakal Şekillendirme',aciklama:'Sakal düzeltme, şekillendirme ve bakım',sure:30,fiyat:150,kategori:'sakal',cinsiyet:'erkek',aktif:true},
+    {id:'h10',ad:'Fade + Sakal Kombo',aciklama:'Fade kesim ve sakal bakımı birlikte',sure:75,fiyat:320,kategori:'sac',cinsiyet:'erkek',aktif:true},
+  ],
+  randevular: [
+    {id:'r1',musteri_ad:'Ayşe Kaya',musteri_telefon:'0532 111 2233',musteri_email:'ayse@mail.com',uzman_id:'d1',hizmet_id:'h1',tarih:bugunStr(0),saat:'10:00',durum:'onaylandi',notlar:''},
+    {id:'r2',musteri_ad:'Fatma Öz',musteri_telefon:'0545 222 3344',musteri_email:'',uzman_id:'d3',hizmet_id:'h6',tarih:bugunStr(0),saat:'11:30',durum:'bekliyor',notlar:'Pembe tırnak istiyorum'},
+    {id:'r3',musteri_ad:'Mehmet Demir',musteri_telefon:'0555 333 4455',musteri_email:'',uzman_id:'d5',hizmet_id:'h7',tarih:bugunStr(1),saat:'14:00',durum:'bekliyor',notlar:''},
+    {id:'r4',musteri_ad:'Ali Yılmaz',musteri_telefon:'0541 444 5566',musteri_email:'',uzman_id:'d6',hizmet_id:'h8',tarih:bugunStr(1),saat:'15:30',durum:'onaylandi',notlar:''},
+    {id:'r5',musteri_ad:'Zeynep Ak',musteri_telefon:'0533 555 6677',musteri_email:'',uzman_id:'d2',hizmet_id:'h3',tarih:bugunStr(2),saat:'09:30',durum:'bekliyor',notlar:''},
+    {id:'r6',musteri_ad:'Hasan Çelik',musteri_telefon:'0543 666 7788',musteri_email:'',uzman_id:'d7',hizmet_id:'h10',tarih:bugunStr(-1),saat:'11:00',durum:'tamamlandi',notlar:''},
+  ]
+};
+
+function bugunStr(offsetGun=0){
+  const d=new Date();d.setDate(d.getDate()+offsetGun);
+  return d.toISOString().split('T')[0];
+}
+
+/* ==========================================================
+   SUPABASe KURULUM
+   ========================================================== */
+let supabase = null;
+let supabaseAktif = false;
+
+function supabaseInit(){
+  if(CONFIG.supabase_url === 'SUPABASE_URL_BURAYA') return;
+  try{
+    supabase = window.supabase.createClient(CONFIG.supabase_url, CONFIG.supabase_anon_key);
+    supabaseAktif = true;
+    console.log('✅ Supabase bağlandı');
+  }catch(e){console.warn('Supabase bağlanamadı, demo veriler kullanılıyor',e)}
+}
+
+/* ==========================================================
+   VERİ KATMANI (Supabase veya Demo)
+   ========================================================== */
+const DB = {
+  async uzmanlar(cinsiyet=null){
+    if(!supabaseAktif){
+      let r = DEMO.uzmanlar.filter(u=>u.aktif);
+      if(cinsiyet) r=r.filter(u=>u.cinsiyet===cinsiyet||u.cinsiyet==='hepsi');
+      return r;
+    }
+    let q=supabase.from('uzmanlar').select('*').eq('aktif',true).order('ad');
+    if(cinsiyet) q=q.in('cinsiyet',[cinsiyet,'hepsi']);
+    const {data,error}=await q;
+    if(error)throw error;return data;
+  },
+  async uzmanDetay(id){
+    if(!supabaseAktif) return DEMO.uzmanlar.find(u=>u.id===id)||null;
+    const {data,error}=await supabase.from('uzmanlar').select('*').eq('id',id).single();
+    if(error)throw error;return data;
+  },
+  async tumUzmanlar(){
+    if(!supabaseAktif) return [...DEMO.uzmanlar];
+    const {data,error}=await supabase.from('uzmanlar').select('*').order('ad');
+    if(error)throw error;return data;
+  },
+  async uzmanEkle(uz){
+    if(!supabaseAktif){uz.id='d'+Date.now();DEMO.uzmanlar.push(uz);return uz;}
+    const {data,error}=await supabase.from('uzmanlar').insert(uz).select().single();
+    if(error)throw error;return data;
+  },
+  async uzmanGuncelle(id,uz){
+    if(!supabaseAktif){const i=DEMO.uzmanlar.findIndex(u=>u.id===id);if(i>-1)Object.assign(DEMO.uzmanlar[i],uz);return;}
+    const {error}=await supabase.from('uzmanlar').update(uz).eq('id',id);
+    if(error)throw error;
+  },
+  async uzmanSil(id){
+    if(!supabaseAktif){const i=DEMO.uzmanlar.findIndex(u=>u.id===id);if(i>-1)DEMO.uzmanlar[i].aktif=false;return;}
+    const {error}=await supabase.from('uzmanlar').update({aktif:false}).eq('id',id);
+    if(error)throw error;
+  },
+  async hizmetler(cinsiyet=null){
+    if(!supabaseAktif){
+      let r=DEMO.hizmetler.filter(h=>h.aktif);
+      if(cinsiyet) r=r.filter(h=>h.cinsiyet===cinsiyet||h.cinsiyet==='hepsi');
+      return r;
+    }
+    let q=supabase.from('hizmetler').select('*').eq('aktif',true).order('fiyat');
+    if(cinsiyet) q=q.in('cinsiyet',[cinsiyet,'hepsi']);
+    const {data,error}=await q;
+    if(error)throw error;return data;
+  },
+  async tumHizmetler(){
+    if(!supabaseAktif) return [...DEMO.hizmetler];
+    const {data,error}=await supabase.from('hizmetler').select('*').order('ad');
+    if(error)throw error;return data;
+  },
+  async hizmetEkle(h){
+    if(!supabaseAktif){h.id='h'+Date.now();DEMO.hizmetler.push(h);return h;}
+    const {data,error}=await supabase.from('hizmetler').insert(h).select().single();
+    if(error)throw error;return data;
+  },
+  async hizmetGuncelle(id,h){
+    if(!supabaseAktif){const i=DEMO.hizmetler.findIndex(x=>x.id===id);if(i>-1)Object.assign(DEMO.hizmetler[i],h);return;}
+    const {error}=await supabase.from('hizmetler').update(h).eq('id',id);
+    if(error)throw error;
+  },
+  async hizmetSil(id){
+    if(!supabaseAktif){const i=DEMO.hizmetler.findIndex(x=>x.id===id);if(i>-1)DEMO.hizmetler[i].aktif=false;return;}
+    const {error}=await supabase.from('hizmetler').update({aktif:false}).eq('id',id);
+    if(error)throw error;
+  },
+  async randevular(){
+    if(!supabaseAktif) return [...DEMO.randevular];
+    const {data,error}=await supabase.from('randevular').select(`*,uzmanlar(ad,soyad,rol),hizmetler(ad,fiyat)`).order('tarih',{ascending:false}).order('saat',{ascending:true});
+    if(error)throw error;return data;
+  },
+  async randevuEkle(r){
+    if(!supabaseAktif){r.id='r'+Date.now();DEMO.randevular.push(r);return r;}
+    const {data,error}=await supabase.from('randevular').insert(r).select().single();
+    if(error)throw error;return data;
+  },
+  async randevuGuncelle(id,d){
+    if(!supabaseAktif){const i=DEMO.randevular.findIndex(r=>r.id===id);if(i>-1)Object.assign(DEMO.randevular[i],d);return;}
+    const {error}=await supabase.from('randevular').update(d).eq('id',id);
+    if(error)throw error;
+  },
+  async degerlendirmeler(uzmanId){
+    if(!supabaseAktif) return [];
+    const {data,error}=await supabase.from('degerlendirmeler').select('*').eq('uzman_id',uzmanId).order('created_at',{ascending:false});
+    if(error)return[];return data;
+  }
+};
+
+/* ==========================================================
+   NAVİGASYON
+   ========================================================== */
+let currentPage='anasayfa';
+let currentRFilter='all';
+
+function goto(id){
+  // Admin sayfalarına erişim kontrolü
+  const adminPages=['admin-panel','admin-randevular','admin-uzmanlar','admin-hizmetler'];
+  if(adminPages.includes(id)&&!sessionStorage.getItem('aura_admin')){
+    goto('admin-giris');return;
+  }
+  document.querySelectorAll('.page').forEach(p=>{
+    p.classList.remove('active');
+    if(['admin-panel','admin-randevular','admin-uzmanlar','admin-hizmetler'].includes(p.id)){
+      p.style.display='none';
+    }
+  });
+  const el=document.getElementById(id);
+  if(!el)return;
+  currentPage=id;
+  if(['admin-panel','admin-randevular','admin-uzmanlar','admin-hizmetler'].includes(id)){
+    el.style.display='flex';el.classList.add('active');
+  } else if(id==='admin-giris'){
+    el.style.display='flex';el.classList.add('active');
+  } else {
+    el.style.display='';el.classList.add('active');
+  }
+  window.scrollTo(0,0);
+  onPageLoad(id);
+}
+
+async function onPageLoad(id){
+  if(id==='kadin'){await renderKadin();}
+  else if(id==='erkek'){await renderErkek();}
+  else if(id==='admin-panel'){await renderDashboard();}
+  else if(id==='admin-randevular'){await renderRandevular();}
+  else if(id==='admin-uzmanlar'){await renderUzmanlarAdmin();}
+  else if(id==='admin-hizmetler'){await renderHizmetlerAdmin();}
+  else if(id==='randevu-al'){await doldurRandevuFormu();}
+}
+
+/* ==========================================================
+   ADMİN AUTH
+   ========================================================== */
+function adminGiris(){
+  const pw=document.getElementById('admin-pw').value;
+  if(pw===CONFIG.admin_sifre){
+    sessionStorage.setItem('aura_admin','1');
+    document.getElementById('login-err').style.display='none';
+    document.getElementById('admin-header-badge').style.display='inline';
+    goto('admin-panel');
+  } else {
+    document.getElementById('login-err').style.display='block';
+  }
+}
+
+function adminCikis(){
+  sessionStorage.removeItem('aura_admin');
+  document.getElementById('admin-header-badge').style.display='none';
+  goto('anasayfa');
+}
+
+// Sayfa açılışında admin durumu kontrol et
+if(sessionStorage.getItem('aura_admin'))
+  document.getElementById('admin-header-badge').style.display='inline';
+
+/* ==========================================================
+   YARDIMCI FONKSİYONLAR
+   ========================================================== */
+function starStr(p){return '★'.repeat(Math.round(p))+'☆'.repeat(5-Math.round(p))}
+function formatTarih(t){if(!t)return'–';const d=new Date(t+'T00:00:00');return d.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})}
+function formatFiyat(f){return f?f.toLocaleString('tr-TR')+'₺':'–'}
+function uzmanAdBul(id){const u=DEMO.uzmanlar.find(x=>x.id===id);return u?u.ad+' '+u.soyad:'–'}
+function hizmetAdBul(id){const h=DEMO.hizmetler.find(x=>x.id===id);return h?h.ad:'–'}
+function durumBadge(d){const m={bekliyor:'s-bekliyor Bekliyor',onaylandi:'s-onaylandi Onaylandı',iptal:'s-iptal İptal',tamamlandi:'s-tamamlandi Tamamlandı'};const[cls,txt]=(m[d]||'s-bekliyor Bekliyor').split(' ');return`<span class="status-badge ${cls}">${txt}</span>`}
+function cinsTR(c){return c==='kadin'?'Kadın':c==='erkek'?'Erkek':'Her İkisi'}
+
+/* ==========================================================
+   KADIN SAYFASI
+   ========================================================== */
+async function renderKadin(){
+  const uzmanlar=await DB.uzmanlar('kadin');
+  const hizmetler=await DB.hizmetler('kadin');
+
+  // Featured card
+  const u=uzmanlar[0];
+  if(u){
+    document.getElementById('kadin-featured').innerHTML=`
+      <div class="featured-card">
+        <img src="${u.foto_url||'https://via.placeholder.com/100x120'}" alt="${u.ad}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80'">
+        <div class="info">
+          <div><span class="fc-name">${u.ad.toUpperCase()} ${u.soyad.toUpperCase()}</span><span class="fc-role"> — ${u.rol}</span></div>
+          <div class="fc-spec">${u.uzmanlik||''}</div>
+          <div class="fc-rating"><span style="color:var(--gold)">${starStr(u.puan)}</span><span class="num">${u.puan}/5</span></div>
+          <button class="btn-gold btn-sm" style="margin-top:14px" onclick="uzmanDetay('${u.id}','kadin')">Profil &amp; Randevu →</button>
+        </div>
+      </div>`;
+  }
+
+  // Filters
+  document.querySelectorAll('#kadin-filters .ftab').forEach(btn=>{
+    btn.onclick=()=>{
+      document.querySelectorAll('#kadin-filters .ftab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const f=btn.dataset.filter;
+      const filtered=f==='all'?uzmanlar:uzmanlar.filter(u=>u.tag===f);
+      renderUzmanGrid('kadin-grid',filtered,'kadin');
+    };
+  });
+
+  renderUzmanGrid('kadin-grid',uzmanlar,'kadin');
+  renderHizmetGrid('kadin-services',hizmetler);
+}
+
+/* ==========================================================
+   ERKEK SAYFASI
+   ========================================================== */
+async function renderErkek(){
+  const uzmanlar=await DB.uzmanlar('erkek');
+  const hizmetler=await DB.hizmetler('erkek');
+
+  const u=uzmanlar[0];
+  if(u){
+    document.getElementById('erkek-featured').innerHTML=`
+      <div class="featured-card">
+        <img src="${u.foto_url||''}" alt="${u.ad}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80'">
+        <div class="info">
+          <div><span class="fc-name">${u.ad.toUpperCase()} ${u.soyad.toUpperCase()}</span><span class="fc-role"> — ${u.rol}</span></div>
+          <div class="fc-spec">${u.uzmanlik||''}</div>
+          <div class="fc-rating"><span style="color:var(--gold)">${starStr(u.puan)}</span><span class="num">${u.puan}/5</span></div>
+          <button class="btn-gold btn-sm" style="margin-top:14px" onclick="uzmanDetay('${u.id}','erkek')">Profil &amp; Randevu →</button>
+        </div>
+      </div>`;
+  }
+
+  document.querySelectorAll('#erkek-filters .ftab').forEach(btn=>{
+    btn.onclick=()=>{
+      document.querySelectorAll('#erkek-filters .ftab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const f=btn.dataset.filter;
+      const filtered=f==='all'?uzmanlar:uzmanlar.filter(u=>u.tag===f);
+      renderUzmanGrid('erkek-grid',filtered,'erkek');
+    };
+  });
+
+  renderUzmanGrid('erkek-grid',uzmanlar,'erkek');
+  renderHizmetGrid('erkek-services',hizmetler);
+}
+
+function renderUzmanGrid(containerId,uzmanlar,kaynakSayfa){
+  const g=document.getElementById(containerId);
+  if(!uzmanlar.length){g.innerHTML=`<p style="color:var(--muted);font-size:13px;padding:20px">Bu kategoride uzman bulunamadı.</p>`;return;}
+  g.innerHTML=uzmanlar.map(u=>`
+    <div class="expert-tile" onclick="uzmanDetay('${u.id}','${kaynakSayfa}')">
+      <img src="${u.foto_url||''}" alt="${u.ad} ${u.soyad}" loading="lazy"
+        onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80'">
+      <div class="et-body">
+        <div class="et-name">${u.ad} ${u.soyad}</div>
+        <div class="et-role">${u.rol}</div>
+        <div class="et-spec">${u.uzmanlik||''}</div>
+        <div class="et-footer">
+          <div class="et-stars"><span style="color:var(--gold);font-size:12px">${starStr(u.puan)}</span><span class="num">${u.puan}/5</span></div>
+          <button class="btn-outline btn-sm" onclick="event.stopPropagation();uzmanDetay('${u.id}','${kaynakSayfa}')">Randevu</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderHizmetGrid(containerId,hizmetler){
+  const g=document.getElementById(containerId);
+  if(!hizmetler.length){g.innerHTML=`<p style="color:var(--muted);font-size:13px;padding:20px">Hizmet bulunamadı.</p>`;return;}
+  g.innerHTML=hizmetler.map(h=>`
+    <div class="svc-card">
+      <div class="svc-name">${h.ad}</div>
+      <div class="svc-desc">${h.aciklama||''}</div>
+      <div class="svc-meta">
+        <span class="svc-price">${formatFiyat(h.fiyat)}</span>
+        <span class="svc-dur">${h.sure||0} dk</span>
+      </div>
+      <button class="btn-outline btn-sm" style="margin-top:14px;width:100%;justify-content:center" onclick="goto('randevu-al')">Randevu Al</button>
+    </div>`).join('');
+}
+
+/* ==========================================================
+   UZMAN DETAY
+   ========================================================== */
+let uzmanDetayKaynak='kadin';
+
+async function uzmanDetay(id,kaynak){
+  uzmanDetayKaynak=kaynak||'kadin';
+  document.getElementById('uzman-geri-btn').onclick=()=>goto(uzmanDetayKaynak);
+  goto('uzman-detay');
+  const u=await DB.uzmanDetay(id);
+  if(!u){document.getElementById('ud-top').innerHTML='<p>Uzman bulunamadı.</p>';return;}
+  document.getElementById('ud-headline').textContent=`${u.ad} ${u.soyad}`;
+  const hizmetler=await DB.hizmetler(u.cinsiyet==='hepsi'?null:u.cinsiyet);
+  const degerlendirmeler=await DB.degerlendirmeler(id);
+
+  document.getElementById('ud-top').innerHTML=`
+    <img class="ud-img" src="${u.foto_url||''}" alt="${u.ad}"
+      onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&auto=format&fit=crop&q=80'">
+    <div>
+      <h2 class="ud-name">${u.ad} ${u.soyad}</h2>
+      <p class="ud-role">${u.rol}</p>
+      <div class="ud-tags">${(u.uzmanlik||'').split(',').map(s=>`<span class="ud-tag">${s.trim()}</span>`).join('')}</div>
+      <p class="ud-bio">${u.biyografi||''}</p>
+      <div class="ud-stats">
+        <div class="ud-stat"><div class="val">${u.puan||5}</div><div class="lbl">Puan</div></div>
+        <div class="ud-stat"><div class="val">${u.deneyim||'5'}+</div><div class="lbl">Yıl Deneyim</div></div>
+        <div class="ud-stat"><div class="val">${degerlendirmeler.length||'–'}</div><div class="lbl">Yorum</div></div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <button class="btn-gold" onclick="goto('randevu-al')">Randevu Al →</button>
+        <button class="btn-outline" onclick="goto('${uzmanDetayKaynak}')">← Geri</button>
+      </div>
+    </div>`;
+
+  document.getElementById('ud-services').innerHTML=`
+    <h3 class="section-title" style="font-size:26px">Hizmetler</h3>
+    <div class="gold-divider"></div>
+    <div class="services-grid">
+      ${hizmetler.slice(0,6).map(h=>`
+        <div class="svc-card">
+          <div class="svc-name">${h.ad}</div>
+          <div class="svc-desc">${h.aciklama||''}</div>
+          <div class="svc-meta"><span class="svc-price">${formatFiyat(h.fiyat)}</span><span class="svc-dur">${h.sure} dk</span></div>
+        </div>`).join('')}
+    </div>`;
+
+  document.getElementById('ud-reviews').innerHTML=degerlendirmeler.length?`
+    <h3 class="section-title" style="font-size:26px;margin-top:48px">Müşteri Yorumları</h3>
+    <div class="gold-divider"></div>
+    ${degerlendirmeler.slice(0,5).map(r=>`
+      <div class="review-card">
+        <div class="review-head">
+          <span class="review-author">${r.musteri_ad||'Anonim'}</span>
+          <span style="color:var(--gold);font-size:12px">${starStr(r.puan)}</span>
+        </div>
+        <p class="review-text">${r.yorum||''}</p>
+      </div>`).join('')}`:'';
+}
+
+/* ==========================================================
+   RANDEVU FORMU
+   ========================================================== */
+async function doldurRandevuFormu(){
+  const [uzmanlar,hizmetler]=await Promise.all([DB.uzmanlar(),DB.hizmetler()]);
+  const uSel=document.getElementById('r-uzman');
+  const hSel=document.getElementById('r-hizmet');
+  uSel.innerHTML='<option value="">Uzman Seçin</option>'+uzmanlar.map(u=>`<option value="${u.id}">${u.ad} ${u.soyad} — ${u.rol}</option>`).join('');
+  hSel.innerHTML='<option value="">Hizmet Seçin</option>'+hizmetler.map(h=>`<option value="${h.id}">${h.ad} — ${formatFiyat(h.fiyat)}</option>`).join('');
+  // Minimum tarih bugün
+  document.getElementById('r-tarih').min=new Date().toISOString().split('T')[0];
+  document.getElementById('randevu-form-wrap').style.display='block';
+  document.getElementById('randevu-success').style.display='none';
+}
+
+async function randevuGonder(){
+  const ad=document.getElementById('r-ad').value.trim();
+  const tel=document.getElementById('r-tel').value.trim();
+  const tarih=document.getElementById('r-tarih').value;
+  const saat=document.getElementById('r-saat').value;
+  const err=document.getElementById('randevu-err');
+  if(!ad||!tel||!tarih){err.textContent='Lütfen zorunlu alanları doldurun.';err.style.display='block';return;}
+  err.style.display='none';
+  try{
+    await DB.randevuEkle({
+      musteri_ad:ad,musteri_telefon:tel,
+      musteri_email:document.getElementById('r-email').value,
+      uzman_id:document.getElementById('r-uzman').value||null,
+      hizmet_id:document.getElementById('r-hizmet').value||null,
+      tarih,saat,durum:'bekliyor',
+      notlar:document.getElementById('r-not').value
+    });
+    document.getElementById('randevu-form-wrap').style.display='none';
+    document.getElementById('randevu-success').style.display='block';
+  }catch(e){err.textContent='Hata oluştu: '+e.message;err.style.display='block';}
+}
+
+/* ==========================================================
+   ADMİN — DASHBOARD
+   ========================================================== */
+let calWeekOffset=0;
+let allRandevular=[];
+let allUzmanlar=[];
+
+async function renderDashboard(){
+  allRandevular=await DB.randevular();
+  allUzmanlar=await DB.tumUzmanlar();
+  const bugun=bugunStr();
+  const bugunRandevular=allRandevular.filter(r=>r.tarih===bugun);
+  const bekliyor=allRandevular.filter(r=>r.durum==='bekliyor');
+  const bu_ay=new Date().toISOString().slice(0,7);
+  const aylik=allRandevular.filter(r=>r.tarih&&r.tarih.startsWith(bu_ay));
+
+  document.getElementById('st-bugun').textContent=bugunRandevular.length;
+  document.getElementById('st-bekliyor').textContent=bekliyor.length;
+  document.getElementById('st-uzman').textContent=allUzmanlar.filter(u=>u.aktif).length;
+  document.getElementById('st-ay').textContent=aylik.length;
+  document.getElementById('sb-bekliyor-badge').textContent=bekliyor.length;
+
+  renderCalendar();
+  renderYaklasanlar();
+}
+
+function renderCalendar(){
+  const today=new Date();
+  const monday=new Date(today);
+  monday.setDate(today.getDate()-today.getDay()+1+calWeekOffset*7);
+  const label=monday.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+' haftası';
+  document.getElementById('cal-week-label').textContent=label;
+
+  const tbody=document.getElementById('cal-body');
+  const rows={};
+  allRandevular.forEach(r=>{
+    if(!rows[r.tarih])rows[r.tarih]=[];
+    rows[r.tarih].push(r);
+  });
+
+  let html='<tr>';
+  for(let i=0;i<7;i++){
+    const d=new Date(monday);d.setDate(monday.getDate()+i);
+    const ds=d.toISOString().split('T')[0];
+    const isToday=ds===bugunStr();
+    const slotlar=rows[ds]||[];
+    html+=`<td class="cal-cell" style="${isToday?'background:rgba(201,168,76,.08)':''}">
+      ${isToday?`<div style="font-size:9px;letter-spacing:1px;color:var(--gold);margin-bottom:4px">BUGÜN</div>`:''}
+      ${slotlar.map(s=>{
+        const uzman=allUzmanlar.find(u=>u.id===s.uzman_id);
+        const cls=s.durum==='tamamlandi'?'styling':s.durum==='iptal'?'makeup':'barber';
+        return`<div class="cal-slot ${cls}" onclick="randevuDetayAc('${s.id}')">${s.saat} ${uzman?uzman.ad:''}</div>`;
+      }).join('')}
+    </td>`;
+  }
+  html+='</tr>';
+  tbody.innerHTML=html;
+}
+
+function calPrev(){calWeekOffset--;renderCalendar();}
+function calNext(){calWeekOffset++;renderCalendar();}
+
+function renderYaklasanlar(){
+  const bugun=bugunStr();
+  const yaklasan=allRandevular
+    .filter(r=>r.tarih>=bugun&&r.durum!=='iptal')
+    .sort((a,b)=>a.tarih.localeCompare(b.tarih)||a.saat.localeCompare(b.saat))
+    .slice(0,5);
+
+  document.getElementById('yaklasan-list').innerHTML=yaklasan.map(r=>{
+    const uzman=allUzmanlar.find(u=>u.id===r.uzman_id);
+    const hizmet=DEMO.hizmetler.find(h=>h.id===r.hizmet_id);
+    return`<div class="flat-card" style="padding:14px 16px;cursor:pointer" onclick="randevuDetayAc('${r.id}')">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-size:13px;font-weight:600;color:var(--white)">${r.musteri_ad}</span>
+        ${durumBadge(r.durum)}
+      </div>
+      <div style="font-size:11px;color:var(--muted)">${formatTarih(r.tarih)} · ${r.saat}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">${uzman?uzman.ad+' '+uzman.soyad:'–'} · ${hizmet?hizmet.ad:'–'}</div>
+    </div>`;
+  }).join('')||'<p style="color:var(--muted);font-size:12px">Yaklaşan randevu yok.</p>';
+}
+
+/* ==========================================================
+   ADMİN — RANDEVULAR LİSTESİ
+   ========================================================== */
+async function renderRandevular(){
+  allRandevular=await DB.randevular();
+  allUzmanlar=await DB.tumUzmanlar();
+  randevuFiltrele('all',null);
+}
+
+function randevuFiltrele(filtre,btn){
+  if(btn){
+    document.querySelectorAll('[data-rfilter]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  currentRFilter=filtre;
+  const ara=document.getElementById('randevu-ara')?.value.toLowerCase()||'';
+  let r=allRandevular;
+  if(filtre!=='all') r=r.filter(x=>x.durum===filtre);
+  if(ara) r=r.filter(x=>(x.musteri_ad||'').toLowerCase().includes(ara)||(x.musteri_telefon||'').includes(ara));
+  renderRandevularTablosu(r);
+}
+
+function renderRandevularTablosu(randevular){
+  const tbody=document.getElementById('randevular-tbody');
+  if(!randevular.length){tbody.innerHTML=`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px">Randevu bulunamadı.</td></tr>`;return;}
+  tbody.innerHTML=randevular.map(r=>{
+    const uzman=allUzmanlar.find(u=>u.id===r.uzman_id);
+    const hizmet=DEMO.hizmetler.find(h=>h.id===r.hizmet_id);
+    return`<tr>
+      <td><div class="td-name">${r.musteri_ad}</div><div style="font-size:10px;color:var(--muted);margin-top:2px">${r.musteri_telefon}</div></td>
+      <td>${uzman?`<div class="uzman-mini"><img src="${uzman.foto_url||''}" onerror="this.style.display='none'"><div class="uz-info"><div class="uz-name">${uzman.ad} ${uzman.soyad}</div><div class="uz-role">${uzman.rol}</div></div></div>`:'–'}</td>
+      <td>${hizmet?hizmet.ad:'–'}</td>
+      <td><div style="font-size:12px;color:var(--muted2)">${formatTarih(r.tarih)}</div><div style="font-size:11px;color:var(--muted)">${r.saat}</div></td>
+      <td>${durumBadge(r.durum)}</td>
+      <td><button class="btn-outline btn-sm" onclick="randevuDetayAc('${r.id}')">Detay</button></td>
+    </tr>`;
+  }).join('');
+}
+
+async function randevuDetayAc(id){
+  const r=allRandevular.find(x=>x.id===id);
+  if(!r)return;
+  const uzman=allUzmanlar.find(u=>u.id===r.uzman_id);
+  const hizmet=DEMO.hizmetler.find(h=>h.id===r.hizmet_id);
+  document.getElementById('randevu-modal-icerik').innerHTML=`
+    <div style="display:grid;gap:10px">
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase">Müşteri</span><span style="color:var(--white);font-weight:600">${r.musteri_ad}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase">Telefon</span><span style="color:var(--muted2)">${r.musteri_telefon}</span></div>
+      ${r.musteri_email?`<div style="display:flex;justify-content:space-between"><span style="color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase">E-posta</span><span style="color:var(--muted2)">${r.musteri_email}</span></div>`:''}
+      <div style="height:1px;background:rgba(255,255,255,.07);margin:4px 0"></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase">Uzman</span><span style="color:var(--muted2)">${uzman?uzman.ad+' '+uzman.soyad:'–'}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase">Hizmet</span><span style="color:var(--muted2)">${hizmet?hizmet.ad:'–'}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase">Tarih &amp; Saat</span><span style="color:var(--muted2)">${formatTarih(r.tarih)} · ${r.saat}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase">Durum</span>${durumBadge(r.durum)}</div>
+      ${r.notlar?`<div style="margin-top:8px"><div style="color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Notlar</div><div style="color:var(--muted2);font-size:13px;line-height:1.6">${r.notlar}</div></div>`:''}
+    </div>`;
+  const btns=document.getElementById('randevu-modal-butonlar');
+  btns.innerHTML='';
+  if(r.durum==='bekliyor'){
+    btns.innerHTML+=`<button class="btn-success" onclick="randevuDurumDegistir('${r.id}','onaylandi')">✓ Onayla</button>`;
+    btns.innerHTML+=`<button class="btn-danger" onclick="randevuDurumDegistir('${r.id}','iptal')">✕ İptal Et</button>`;
+  }
+  if(r.durum==='onaylandi'){
+    btns.innerHTML+=`<button class="btn-success" onclick="randevuDurumDegistir('${r.id}','tamamlandi')">Tamamlandı</button>`;
+    btns.innerHTML+=`<button class="btn-danger" onclick="randevuDurumDegistir('${r.id}','iptal')">✕ İptal Et</button>`;
+  }
+  document.getElementById('randevu-modal').classList.add('open');
+}
+
+async function randevuDurumDegistir(id,durum){
+  await DB.randevuGuncelle(id,{durum});
+  modalKapat('randevu-modal');
+  if(currentPage==='admin-panel') await renderDashboard();
+  else await renderRandevular();
+}
+
+/* ==========================================================
+   ADMİN — UZMANLAR
+   ========================================================== */
+async function renderUzmanlarAdmin(){
+  allUzmanlar=await DB.tumUzmanlar();
+  const tbody=document.getElementById('uzmanlar-tbody');
+  tbody.innerHTML=allUzmanlar.map(u=>`
+    <tr>
+      <td><div class="uzman-mini">
+        <img src="${u.foto_url||''}" onerror="this.style.display='none'" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--g-border)">
+        <div class="uz-info"><div class="uz-name">${u.ad} ${u.soyad}</div><div class="uz-role">${u.rol}</div></div>
+      </div></td>
+      <td style="color:var(--muted2)">${u.rol}</td>
+      <td style="color:var(--muted);font-size:11px">${u.uzmanlik||'–'}</td>
+      <td style="color:var(--muted2)">${cinsTR(u.cinsiyet)}</td>
+      <td class="td-gold">${u.puan||5}</td>
+      <td><span class="status-badge ${u.aktif?'s-onaylandi':'s-iptal'}">${u.aktif?'Aktif':'Pasif'}</span></td>
+      <td>
+        <div style="display:flex;gap:8px">
+          <button class="btn-outline btn-sm" onclick="uzmanDuzenle('${u.id}')">Düzenle</button>
+          <button class="btn-danger btn-sm" onclick="uzmanSil('${u.id}','${u.ad} ${u.soyad}')">Sil</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function uzmanModalAc(u=null){
+  document.getElementById('uzman-modal-title').textContent=u?'Uzman Düzenle':'Yeni Uzman';
+  document.getElementById('um-id').value=u?u.id:'';
+  document.getElementById('um-ad').value=u?u.ad:'';
+  document.getElementById('um-soyad').value=u?u.soyad:'';
+  document.getElementById('um-rol').value=u?u.rol:'';
+  document.getElementById('um-cinsiyet').value=u?u.cinsiyet:'kadin';
+  document.getElementById('um-uzmanlik').value=u?u.uzmanlik||'':'';
+  document.getElementById('um-tag').value=u?u.tag||'colorist':'colorist';
+  document.getElementById('um-bio').value=u?u.biyografi||'':'';
+  document.getElementById('um-foto').value=u?u.foto_url||'':'';
+  document.getElementById('um-puan').value=u?u.puan||5:5;
+  document.getElementById('um-deneyim').value=u?u.deneyim||5:5;
+  document.getElementById('uzman-modal-err').style.display='none';
+  document.getElementById('uzman-modal').classList.add('open');
+}
+
+function uzmanDuzenle(id){
+  const u=allUzmanlar.find(x=>x.id===id);
+  if(u) uzmanModalAc(u);
+}
+
+async function uzmanSil(id,ad){
+  if(!confirm(`"${ad}" uzmanını silmek istediğinizden emin misiniz?`))return;
+  await DB.uzmanSil(id);
+  await renderUzmanlarAdmin();
+}
+
+async function uzmanKaydet(){
+  const id=document.getElementById('um-id').value;
+  const ad=document.getElementById('um-ad').value.trim();
+  const soyad=document.getElementById('um-soyad').value.trim();
+  const rol=document.getElementById('um-rol').value.trim();
+  const err=document.getElementById('uzman-modal-err');
+  if(!ad||!soyad||!rol){err.textContent='Ad, soyad ve rol zorunludur.';err.style.display='block';return;}
+  err.style.display='none';
+  const veri={
+    ad,soyad,rol,
+    cinsiyet:document.getElementById('um-cinsiyet').value,
+    uzmanlik:document.getElementById('um-uzmanlik').value.trim(),
+    tag:document.getElementById('um-tag').value,
+    biyografi:document.getElementById('um-bio').value.trim(),
+    foto_url:document.getElementById('um-foto').value.trim(),
+    puan:parseFloat(document.getElementById('um-puan').value)||5,
+    deneyim:parseInt(document.getElementById('um-deneyim').value)||5,
+    aktif:true
+  };
+  try{
+    if(id) await DB.uzmanGuncelle(id,veri);
+    else await DB.uzmanEkle(veri);
+    modalKapat('uzman-modal');
+    await renderUzmanlarAdmin();
+  }catch(e){err.textContent='Hata: '+e.message;err.style.display='block';}
+}
+
+/* ==========================================================
+   ADMİN — HİZMETLER
+   ========================================================== */
+let allHizmetler=[];
+
+async function renderHizmetlerAdmin(){
+  allHizmetler=await DB.tumHizmetler();
+  const tbody=document.getElementById('hizmetler-tbody');
+  const katMap={sac:'Saç',renk:'Renk',sakal:'Sakal',tirnak:'Tırnak',makyaj:'Makyaj',bakim:'Bakım'};
+  tbody.innerHTML=allHizmetler.map(h=>`
+    <tr>
+      <td><div class="td-name">${h.ad}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${h.aciklama||''}</div></td>
+      <td style="color:var(--muted2)">${katMap[h.kategori]||h.kategori}</td>
+      <td style="color:var(--muted2)">${cinsTR(h.cinsiyet)}</td>
+      <td style="color:var(--muted2)">${h.sure} dk</td>
+      <td class="td-gold">${formatFiyat(h.fiyat)}</td>
+      <td><span class="status-badge ${h.aktif?'s-onaylandi':'s-iptal'}">${h.aktif?'Aktif':'Pasif'}</span></td>
+      <td>
+        <div style="display:flex;gap:8px">
+          <button class="btn-outline btn-sm" onclick="hizmetDuzenle('${h.id}')">Düzenle</button>
+          <button class="btn-danger btn-sm" onclick="hizmetSil('${h.id}','${h.ad}')">Sil</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function hizmetModalAc(h=null){
+  document.getElementById('hizmet-modal-title').textContent=h?'Hizmet Düzenle':'Yeni Hizmet';
+  document.getElementById('hm-id').value=h?h.id:'';
+  document.getElementById('hm-ad').value=h?h.ad:'';
+  document.getElementById('hm-aciklama').value=h?h.aciklama||'':'';
+  document.getElementById('hm-kategori').value=h?h.kategori:'sac';
+  document.getElementById('hm-cinsiyet').value=h?h.cinsiyet:'kadin';
+  document.getElementById('hm-sure').value=h?h.sure:'';
+  document.getElementById('hm-fiyat').value=h?h.fiyat:'';
+  document.getElementById('hizmet-modal-err').style.display='none';
+  document.getElementById('hizmet-modal').classList.add('open');
+}
+
+function hizmetDuzenle(id){
+  const h=allHizmetler.find(x=>x.id===id);
+  if(h) hizmetModalAc(h);
+}
+
+async function hizmetSil(id,ad){
+  if(!confirm(`"${ad}" hizmetini silmek istediğinizden emin misiniz?`))return;
+  await DB.hizmetSil(id);
+  await renderHizmetlerAdmin();
+}
+
+async function hizmetKaydet(){
+  const id=document.getElementById('hm-id').value;
+  const ad=document.getElementById('hm-ad').value.trim();
+  const sure=parseInt(document.getElementById('hm-sure').value);
+  const fiyat=parseFloat(document.getElementById('hm-fiyat').value);
+  const err=document.getElementById('hizmet-modal-err');
+  if(!ad||!sure||!fiyat){err.textContent='Ad, süre ve fiyat zorunludur.';err.style.display='block';return;}
+  err.style.display='none';
+  const veri={
+    ad,sure,fiyat,
+    aciklama:document.getElementById('hm-aciklama').value.trim(),
+    kategori:document.getElementById('hm-kategori').value,
+    cinsiyet:document.getElementById('hm-cinsiyet').value,
+    aktif:true
+  };
+  try{
+    if(id) await DB.hizmetGuncelle(id,veri);
+    else await DB.hizmetEkle(veri);
+    modalKapat('hizmet-modal');
+    await renderHizmetlerAdmin();
+  }catch(e){err.textContent='Hata: '+e.message;err.style.display='block';}
+}
+
+/* ==========================================================
+   MODAL YARDIMCILARI
+   ========================================================== */
+function modalKapat(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')});
+});
+
+/* ==========================================================
+   BAŞLAT
+   ========================================================== */
+supabaseInit();
+goto('anasayfa');
+</script>
+</body>
+</html>
